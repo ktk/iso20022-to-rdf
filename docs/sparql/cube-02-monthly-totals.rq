@@ -1,0 +1,27 @@
+PREFIX cube: <https://cube.link/>
+PREFIX dim:  <https://example.org/dimension/>
+
+# Monthly debit and credit totals
+SELECT ?year ?month (SUM(?debitAmount) AS ?totalDebits) (SUM(?creditAmount) AS ?totalCredits) WHERE {
+    {
+        ?obs a cube:Observation ;
+             dim:bookingDate ?date ;
+             dim:amount ?debitAmount ;
+             dim:creditDebitIndicator "DBIT" .
+        BIND(YEAR(?date) AS ?year)
+        BIND(MONTH(?date) AS ?month)
+        BIND(0 AS ?creditAmount)
+    }
+    UNION
+    {
+        ?obs a cube:Observation ;
+             dim:bookingDate ?date ;
+             dim:amount ?creditAmount ;
+             dim:creditDebitIndicator "CRDT" .
+        BIND(YEAR(?date) AS ?year)
+        BIND(MONTH(?date) AS ?month)
+        BIND(0 AS ?debitAmount)
+    }
+}
+GROUP BY ?year ?month
+ORDER BY ?year ?month

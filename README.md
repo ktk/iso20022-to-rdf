@@ -1,20 +1,71 @@
-# ISO 20022 camt.53 (account statement) mapping to RDF
+# ISO 20022 camt.053 → RDF
 
-This is a super minimal version of #topic. Pretty much everything can and should be improved. Mapping file can be found in [config/cam53.ttl](config/cam53.ttl). It was created for and tested with account statements from Postfinance in Switzerland only.
+Converts ISO 20022 camt.053 bank statement XML files into RDF using [konstrukt](https://github.com/zazuko/konstrukt).
 
-Some ideas:
+Tested with camt.053.001.04 account statements from PostFinance Switzerland.
 
-* More specific ontology, maybe [Payments Ontology](https://data.gov.uk/resources/payments) or alike. This seems to be RDF Data Cube based as well, which was my initial idea
+## Pipeline
 
-For this version I used [RML V4.0.0](https://github.com/RMLio/rmlmapper-java), [carml](https://github.com/carml/carml) did not want to create any triples, no idea why.
-
-The reason why I started this was simple: I needed to figure out some payments I did during the year and I could not find any useful open source tooling for it.
-
-Turns out once this stuff is RDF, it is super simple to query.
-
-I simply generated the file(s), added it into one big N-Triples file and queried it via `sparql` command line tool from [ARQ](https://jena.apache.org/documentation/query/index.html):
-
-```shell
-sparql --results=csv --data=target/complete.nt --query=sparql/myquery.rq > myresult.csv
+```
+Load XML
+    ↓
+SPARQL CONSTRUCT → clean ISO 20022 RDF  →  output/camt.nt
+    ↓
+SPARQL CONSTRUCT → OLAP cube observations  →  output/cube.nt
 ```
 
+**Stage 2** (`queries/01-camt-to-rdf/`) produces named RDF nodes for Statements, Entries, and Balances with all key fields from the camt.053 structure.
+
+**Stage 3** (`queries/02-rdf-to-cube/`) derives one `cube:Observation` per entry using the [cube.link](https://cube.link/) vocabulary, suited for aggregation and analytics.
+
+## Usage
+
+```bash
+# Default: loads from input/
+./run.sh
+
+# Custom input directory
+./run.sh /path/to/statements/
+```
+
+## Querying
+
+Load `output/camt.nt` and/or `output/cube.nt` into any SPARQL endpoint. A [QLever](https://github.com/ad-freiburg/qlever) setup is included in `qlever/`:
+
+```bash
+cd qlever
+qlever index --overwrite-existing
+qlever start
+```
+
+Sample queries and an interactive notebook are in [`docs/QUERIES.sparqlbook`](docs/QUERIES.sparqlbook) — open with the [SPARQL Notebook](https://marketplace.visualstudio.com/items?itemName=zazuko.sparql-notebook) VS Code extension. The raw `.rq` files are in [`docs/sparql/`](docs/sparql/).
+
+Run the smoke test to verify all queries return results:
+
+```bash
+./smoke-test.sh
+```
+
+## Data model
+
+| Prefix | Namespace |
+|---|---|
+| `iso20022:` | `http://example.org/iso20022#` |
+| `cube:` | `https://cube.link/` |
+| `dim:` | `https://example.org/dimension/` |
+
+| Resource | IRI |
+|---|---|
+| Statement | `http://example.org/statement/{stmtId}` |
+| Entry | `http://example.org/entry/{acctSvcrRef}` |
+| Balance | `http://example.org/balance/{stmtId}/{balType}` |
+| Observation | `https://example.org/observation/{acctSvcrRef}` |
+
+## Requirements
+
+- [konstrukt](https://github.com/zazuko/konstrukt) in `$PATH`
+- `envsubst` (standard on macOS/Linux)
+
+## Schema reference
+
+Schema files available from the official ISO 20022 message definitions catalogue at https://www.iso20022.org/iso-20022-message-definitions. The input files use camt.053.001.04.

@@ -1,0 +1,14 @@
+PREFIX cube: <https://cube.link/>
+PREFIX dim:  <https://example.org/dimension/>
+
+# All cube observations with core dimensions
+SELECT ?obs ?bookingDate ?amount ?currency ?cdtDbt ?domain ?family WHERE {
+    ?obs a cube:Observation ;
+         dim:bookingDate ?bookingDate ;
+         dim:amount ?amount ;
+         dim:currency ?currency ;
+         dim:creditDebitIndicator ?cdtDbt .
+    OPTIONAL { ?obs dim:txCodeDomain ?domain . }
+    OPTIONAL { ?obs dim:txCodeFamily ?family . }
+}
+ORDER BY ?bookingDate

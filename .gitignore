@@ -1,0 +1,8 @@
+input/
+lib/
+target/
+output/
+docs/*.pdf
+docs/*.zip
+docs/archive_*/
+.DS_Store

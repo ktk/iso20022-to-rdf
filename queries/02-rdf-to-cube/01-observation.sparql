@@ -1,0 +1,44 @@
+# Derive RDF Data Cube observations from clean ISO 20022 Entry nodes.
+#
+# Each Entry becomes one cube:Observation with relevant dimensions/measures.
+# Uses the cube.link vocabulary (https://cube.link/).
+
+PREFIX iso20022: <http://example.org/iso20022#>
+PREFIX cube:     <https://cube.link/>
+PREFIX dim:      <https://example.org/dimension/>
+PREFIX xsd:      <http://www.w3.org/2001/XMLSchema#>
+
+CONSTRUCT {
+    ?obsIRI a cube:Observation ;
+        dim:statement ?stmtIRI ;
+        dim:acctSvcrRef ?acctSvcrRef ;
+        dim:amount ?amount ;
+        dim:currency ?currency ;
+        dim:creditDebitIndicator ?cdtDbtInd ;
+        dim:bookingDate ?bookingDate ;
+        dim:valueDate ?valueDate ;
+        dim:status ?status ;
+        dim:txCodeDomain ?txDomain ;
+        dim:txCodeFamily ?txFamily ;
+        dim:txCodeSubFamily ?txSubFamily ;
+        dim:additionalInfo ?addtlInfo .
+}
+WHERE {
+    ?stmtIRI iso20022:hasEntry ?entryIRI .
+
+    ?entryIRI a iso20022:Entry ;
+        iso20022:acctSvcrRef ?acctSvcrRef ;
+        iso20022:amount ?amount ;
+        iso20022:currency ?currency ;
+        iso20022:creditDebitIndicator ?cdtDbtInd ;
+        iso20022:status ?status ;
+        iso20022:bookingDate ?bookingDate .
+
+    OPTIONAL { ?entryIRI iso20022:valueDate ?valueDate . }
+    OPTIONAL { ?entryIRI iso20022:additionalInfo ?addtlInfo . }
+    OPTIONAL { ?entryIRI iso20022:txCodeDomain ?txDomain . }
+    OPTIONAL { ?entryIRI iso20022:txCodeFamily ?txFamily . }
+    OPTIONAL { ?entryIRI iso20022:txCodeSubFamily ?txSubFamily . }
+
+    BIND(IRI(CONCAT("https://example.org/observation/", ?acctSvcrRef)) AS ?obsIRI)
+}

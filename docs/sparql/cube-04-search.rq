@@ -1,0 +1,14 @@
+PREFIX cube: <https://cube.link/>
+PREFIX dim:  <https://example.org/dimension/>
+
+# Search transactions by keyword in description (edit CONTAINS value to taste)
+SELECT ?bookingDate ?amount ?currency ?cdtDbt ?description WHERE {
+    ?obs a cube:Observation ;
+         dim:bookingDate ?bookingDate ;
+         dim:amount ?amount ;
+         dim:currency ?currency ;
+         dim:creditDebitIndicator ?cdtDbt ;
+         dim:additionalInfo ?description .
+    FILTER(CONTAINS(UCASE(?description), UCASE("MIGROS")))
+}
+ORDER BY ?bookingDate
