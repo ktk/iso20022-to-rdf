@@ -1,0 +1,7 @@
+*.index.*
+*.internal.index.*
+*.meta-data.json
+*.settings.json
+*.vocabulary.*
+*.index-log.txt
+*.server-log.txt

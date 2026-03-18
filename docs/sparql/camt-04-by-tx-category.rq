@@ -1,0 +1,13 @@
+PREFIX iso20022: <http://example.org/iso20022#>
+
+# Total amount per bank transaction code domain/family, debits only
+SELECT ?domain ?family ?subFamily (SUM(?amount) AS ?total) (COUNT(?entry) AS ?count) WHERE {
+    ?entry a iso20022:Entry ;
+           iso20022:amount ?amount ;
+           iso20022:creditDebitIndicator "DBIT" ;
+           iso20022:txCodeDomain ?domain ;
+           iso20022:txCodeFamily ?family ;
+           iso20022:txCodeSubFamily ?subFamily .
+}
+GROUP BY ?domain ?family ?subFamily
+ORDER BY DESC(?total)

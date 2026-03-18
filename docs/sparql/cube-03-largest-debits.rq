@@ -1,0 +1,14 @@
+PREFIX cube: <https://cube.link/>
+PREFIX dim:  <https://example.org/dimension/>
+
+# Top 20 largest debit transactions
+SELECT ?bookingDate ?amount ?currency ?description WHERE {
+    ?obs a cube:Observation ;
+         dim:bookingDate ?bookingDate ;
+         dim:amount ?amount ;
+         dim:currency ?currency ;
+         dim:creditDebitIndicator "DBIT" .
+    OPTIONAL { ?obs dim:additionalInfo ?description . }
+}
+ORDER BY DESC(?amount)
+LIMIT 20

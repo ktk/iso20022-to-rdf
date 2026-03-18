@@ -1,0 +1,24 @@
+# Qleverfile for iso20022-to-rdf
+# Use with qlever: https://github.com/ad-freiburg/qlever-control
+
+[data]
+NAME             = iso20022
+DESCRIPTION      = ISO 20022 camt.053 bank statements converted to RDF
+VERSION          = $$(date +"%d.%m.%Y")
+FORMAT           = nt
+
+[index]
+INPUT_FILES     = ../output/camt.nt ../output/cube.nt
+CAT_INPUT_FILES = cat ${INPUT_FILES}
+SETTINGS_JSON   = { "num-triples-per-batch": 1000000 }
+
+[server]
+PORT               = 7031
+ACCESS_TOKEN       = iso20022_access_token
+MEMORY_FOR_QUERIES = 5G
+
+[runtime]
+SYSTEM = native
+
+[ui]
+UI_CONFIG = default

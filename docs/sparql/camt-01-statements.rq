@@ -1,0 +1,10 @@
+PREFIX iso20022: <http://example.org/iso20022#>
+
+# All statements: IBAN, account owner, message ID
+SELECT ?statement ?iban ?owner ?messageId WHERE {
+    ?statement a iso20022:Statement ;
+        iso20022:iban ?iban ;
+        iso20022:messageId ?messageId .
+    OPTIONAL { ?statement iso20022:accountOwner ?owner . }
+}
+ORDER BY ?messageId

@@ -2,5 +2,7 @@ input/
 lib/
 target/
 output/
-docs/
+docs/*.pdf
+docs/*.zip
+docs/archive_*/
 .DS_Store

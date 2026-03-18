@@ -1,0 +1,84 @@
+[
+  {
+    "kind": 1,
+    "language": "markdown",
+    "value": "# ISO 20022 camt.053 Queries\n\nSample queries for the two output models:\n- **camt**: clean ISO 20022 RDF graph (`output/camt.nt`) — statements, entries, balances\n- **cube**: OLAP observations (`output/cube.nt`) — aggregations, totals, search",
+    "metadata": {}
+  },
+  {
+    "kind": 1,
+    "language": "markdown",
+    "value": "## ISO 20022 RDF model",
+    "metadata": {}
+  },
+  {
+    "kind": 2,
+    "language": "sparql",
+    "value": "# from file sparql/camt-01-statements.rq\nPREFIX iso20022: <http://example.org/iso20022#>\n\n# All statements: IBAN, account owner, message ID\nSELECT ?statement ?iban ?owner ?messageId WHERE {\n    ?statement a iso20022:Statement ;\n        iso20022:iban ?iban ;\n        iso20022:messageId ?messageId .\n    OPTIONAL { ?statement iso20022:accountOwner ?owner . }\n}\nORDER BY ?messageId",
+    "metadata": {
+      "file": "sparql/camt-01-statements.rq"
+    }
+  },
+  {
+    "kind": 2,
+    "language": "sparql",
+    "value": "# from file sparql/camt-02-entries.rq\nPREFIX iso20022: <http://example.org/iso20022#>\n\n# All entries with their key fields, ordered by booking date\nSELECT ?entry ?bookingDate ?amount ?currency ?cdtDbt ?description WHERE {\n    ?statement a iso20022:Statement ;\n        iso20022:hasEntry ?entry .\n    ?entry iso20022:bookingDate ?bookingDate ;\n           iso20022:amount ?amount ;\n           iso20022:currency ?currency ;\n           iso20022:creditDebitIndicator ?cdtDbt .\n    OPTIONAL { ?entry iso20022:additionalInfo ?description . }\n}\nORDER BY ?bookingDate",
+    "metadata": {
+      "file": "sparql/camt-02-entries.rq"
+    }
+  },
+  {
+    "kind": 2,
+    "language": "sparql",
+    "value": "# from file sparql/camt-03-balances.rq\nPREFIX iso20022: <http://example.org/iso20022#>\n\n# Opening and closing balances per statement\nSELECT ?statement ?balanceType ?amount ?currency ?date WHERE {\n    ?statement a iso20022:Statement ;\n        iso20022:hasBalance ?balance .\n    ?balance iso20022:balanceType ?balanceType ;\n             iso20022:amount ?amount ;\n             iso20022:currency ?currency .\n    OPTIONAL { ?balance iso20022:date ?date . }\n}\nORDER BY ?date ?balanceType",
+    "metadata": {
+      "file": "sparql/camt-03-balances.rq"
+    }
+  },
+  {
+    "kind": 2,
+    "language": "sparql",
+    "value": "# from file sparql/camt-04-by-tx-category.rq\nPREFIX iso20022: <http://example.org/iso20022#>\n\n# Total amount per bank transaction code domain/family, debits only\nSELECT ?domain ?family ?subFamily (SUM(?amount) AS ?total) (COUNT(?entry) AS ?count) WHERE {\n    ?entry a iso20022:Entry ;\n           iso20022:amount ?amount ;\n           iso20022:creditDebitIndicator \"DBIT\" ;\n           iso20022:txCodeDomain ?domain ;\n           iso20022:txCodeFamily ?family ;\n           iso20022:txCodeSubFamily ?subFamily .\n}\nGROUP BY ?domain ?family ?subFamily\nORDER BY DESC(?total)",
+    "metadata": {
+      "file": "sparql/camt-04-by-tx-category.rq"
+    }
+  },
+  {
+    "kind": 1,
+    "language": "markdown",
+    "value": "## OLAP Cube model",
+    "metadata": {}
+  },
+  {
+    "kind": 2,
+    "language": "sparql",
+    "value": "# from file sparql/cube-01-observations.rq\nPREFIX cube: <https://cube.link/>\nPREFIX dim:  <https://example.org/dimension/>\n\n# All cube observations with core dimensions\nSELECT ?obs ?bookingDate ?amount ?currency ?cdtDbt ?domain ?family WHERE {\n    ?obs a cube:Observation ;\n         dim:bookingDate ?bookingDate ;\n         dim:amount ?amount ;\n         dim:currency ?currency ;\n         dim:creditDebitIndicator ?cdtDbt .\n    OPTIONAL { ?obs dim:txCodeDomain ?domain . }\n    OPTIONAL { ?obs dim:txCodeFamily ?family . }\n}\nORDER BY ?bookingDate",
+    "metadata": {
+      "file": "sparql/cube-01-observations.rq"
+    }
+  },
+  {
+    "kind": 2,
+    "language": "sparql",
+    "value": "# from file sparql/cube-02-monthly-totals.rq\nPREFIX cube: <https://cube.link/>\nPREFIX dim:  <https://example.org/dimension/>\n\n# Monthly debit and credit totals\nSELECT ?year ?month (SUM(?debitAmount) AS ?totalDebits) (SUM(?creditAmount) AS ?totalCredits) WHERE {\n    {\n        ?obs a cube:Observation ;\n             dim:bookingDate ?date ;\n             dim:amount ?debitAmount ;\n             dim:creditDebitIndicator \"DBIT\" .\n        BIND(YEAR(?date) AS ?year)\n        BIND(MONTH(?date) AS ?month)\n        BIND(0 AS ?creditAmount)\n    }\n    UNION\n    {\n        ?obs a cube:Observation ;\n             dim:bookingDate ?date ;\n             dim:amount ?creditAmount ;\n             dim:creditDebitIndicator \"CRDT\" .\n        BIND(YEAR(?date) AS ?year)\n        BIND(MONTH(?date) AS ?month)\n        BIND(0 AS ?debitAmount)\n    }\n}\nGROUP BY ?year ?month\nORDER BY ?year ?month",
+    "metadata": {
+      "file": "sparql/cube-02-monthly-totals.rq"
+    }
+  },
+  {
+    "kind": 2,
+    "language": "sparql",
+    "value": "# from file sparql/cube-03-largest-debits.rq\nPREFIX cube: <https://cube.link/>\nPREFIX dim:  <https://example.org/dimension/>\n\n# Top 20 largest debit transactions\nSELECT ?bookingDate ?amount ?currency ?description WHERE {\n    ?obs a cube:Observation ;\n         dim:bookingDate ?bookingDate ;\n         dim:amount ?amount ;\n         dim:currency ?currency ;\n         dim:creditDebitIndicator \"DBIT\" .\n    OPTIONAL { ?obs dim:additionalInfo ?description . }\n}\nORDER BY DESC(?amount)\nLIMIT 20",
+    "metadata": {
+      "file": "sparql/cube-03-largest-debits.rq"
+    }
+  },
+  {
+    "kind": 2,
+    "language": "sparql",
+    "value": "# from file sparql/cube-04-search.rq\nPREFIX cube: <https://cube.link/>\nPREFIX dim:  <https://example.org/dimension/>\n\n# Search transactions by keyword in description (edit CONTAINS value to taste)\nSELECT ?bookingDate ?amount ?currency ?cdtDbt ?description WHERE {\n    ?obs a cube:Observation ;\n         dim:bookingDate ?bookingDate ;\n         dim:amount ?amount ;\n         dim:currency ?currency ;\n         dim:creditDebitIndicator ?cdtDbt ;\n         dim:additionalInfo ?description .\n    FILTER(CONTAINS(UCASE(?description), UCASE(\"MIGROS\")))\n}\nORDER BY ?bookingDate",
+    "metadata": {
+      "file": "sparql/cube-04-search.rq"
+    }
+  }
+]

@@ -1,0 +1,13 @@
+PREFIX iso20022: <http://example.org/iso20022#>
+
+# All entries with their key fields, ordered by booking date
+SELECT ?entry ?bookingDate ?amount ?currency ?cdtDbt ?description WHERE {
+    ?statement a iso20022:Statement ;
+        iso20022:hasEntry ?entry .
+    ?entry iso20022:bookingDate ?bookingDate ;
+           iso20022:amount ?amount ;
+           iso20022:currency ?currency ;
+           iso20022:creditDebitIndicator ?cdtDbt .
+    OPTIONAL { ?entry iso20022:additionalInfo ?description . }
+}
+ORDER BY ?bookingDate
