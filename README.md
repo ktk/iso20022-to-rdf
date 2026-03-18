@@ -4,8 +4,6 @@ Converts ISO 20022 camt.053 bank statement XML files into RDF using [konstrukt](
 
 Tested with camt.053.001.04 account statements from PostFinance Switzerland.
 
-The reason this exists: needing to query personal payment history and finding no useful open source tooling. Once it's RDF, querying is trivial.
-
 ## Pipeline
 
 ```
