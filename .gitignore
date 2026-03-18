@@ -1,4 +1,6 @@
-input/*
-lib/*
-target/*
+input/
+lib/
+target/
+output/
+docs/
 .DS_Store

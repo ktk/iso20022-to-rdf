@@ -1,0 +1,27 @@
+# konstrukt pipeline for iso20022 camt.053 → RDF
+#
+# Stage 1: Load XML files as Facade-X RDF (1:1 XML→RDF)
+# Stage 2: Transform Facade-X → clean ISO 20022 RDF graph model
+# Stage 3: Derive OLAP cube observations from the clean model
+# Stage 4: Dump output
+#
+# Run: ./run.sh [input-dir]
+# The INPUT_DIR variable is substituted by run.sh (default: input)
+
+steps:
+  - type: Load
+    path: "${INPUT_DIR}/**/*.xml"
+
+  - type: Construct
+    queries_dir: "queries/01-camt-to-rdf/"
+
+  - type: Construct
+    queries_dir: "queries/02-rdf-to-cube/"
+
+  - type: Dump
+    path: "output/result.nt"
+    format: "ntriples"
+
+in_memory: true
+# Uncomment to inspect intermediate stages:
+# intermediate_dump_dir: "output/debug/"

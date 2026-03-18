@@ -1,0 +1,68 @@
+# Construct ISO 20022 Statement nodes from Facade-X camt.053 RDF.
+#
+# Maps: Document/BkToCstmrStmt/Stmt → iso20022:Statement
+# Extracts: statement ID, IBAN, account owner name, message ID, creation date/time
+
+PREFIX xyz: <http://sparql.xyz/facade-x/data/>
+PREFIX fx:  <http://sparql.xyz/facade-x/ns/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX iso20022: <http://example.org/iso20022#>
+
+CONSTRUCT {
+    ?stmtIRI a iso20022:Statement ;
+        iso20022:id ?stmtId ;
+        iso20022:iban ?iban ;
+        iso20022:accountOwner ?ownerName ;
+        iso20022:messageId ?msgId ;
+        iso20022:creationDateTime ?creDtTm ;
+        prov:wasDerivedFrom ?sourceFile .
+}
+WHERE {
+    # Root Document node with provenance
+    ?root a fx:root ; a xyz:Document ;
+          prov:wasDerivedFrom ?sourceFile .
+
+    # Navigate: Document → BkToCstmrStmt
+    ?root ?_p0 ?bkToCstmrStmt .
+    ?bkToCstmrStmt a xyz:BkToCstmrStmt .
+
+    # GrpHdr → MsgId
+    ?bkToCstmrStmt ?_p1 ?grpHdr .
+    ?grpHdr a xyz:GrpHdr .
+    ?grpHdr ?_p2 ?msgIdNode .
+    ?msgIdNode a xyz:MsgId ; rdf:_1 ?msgId .
+
+    # GrpHdr → CreDtTm
+    OPTIONAL {
+        ?grpHdr ?_p3 ?creDtTmNode .
+        ?creDtTmNode a xyz:CreDtTm ; rdf:_1 ?creDtTm .
+    }
+
+    # BkToCstmrStmt → Stmt
+    ?bkToCstmrStmt ?_p4 ?stmtNode .
+    ?stmtNode a xyz:Stmt .
+
+    # Stmt → Id
+    ?stmtNode ?_p5 ?stmtIdNode .
+    ?stmtIdNode a xyz:Id ; rdf:_1 ?stmtId .
+
+    # Stmt → Acct → Id → IBAN
+    ?stmtNode ?_p6 ?acctNode .
+    ?acctNode a xyz:Acct .
+    ?acctNode ?_p7 ?acctIdNode .
+    ?acctIdNode a xyz:Id .
+    ?acctIdNode ?_p8 ?ibanNode .
+    ?ibanNode a xyz:IBAN ; rdf:_1 ?iban .
+
+    # Stmt → Acct → Ownr → Nm
+    OPTIONAL {
+        ?acctNode ?_p9 ?ownrNode .
+        ?ownrNode a xyz:Ownr .
+        ?ownrNode ?_p10 ?nmNode .
+        ?nmNode a xyz:Nm ; rdf:_1 ?ownerName .
+    }
+
+    BIND(IRI(CONCAT("http://example.org/statement/", ?stmtId)) AS ?stmtIRI)
+}

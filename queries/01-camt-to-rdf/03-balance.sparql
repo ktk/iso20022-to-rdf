@@ -1,0 +1,65 @@
+# Construct ISO 20022 Balance nodes from Facade-X camt.053 RDF.
+#
+# Maps: Document/BkToCstmrStmt/Stmt/Bal → iso20022:Balance
+# Captures opening (OPBD) and closing (CLBD) balances.
+
+PREFIX xyz: <http://sparql.xyz/facade-x/data/>
+PREFIX fx:  <http://sparql.xyz/facade-x/ns/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX iso20022: <http://example.org/iso20022#>
+
+CONSTRUCT {
+    ?stmtIRI iso20022:hasBalance ?balIRI .
+
+    ?balIRI a iso20022:Balance ;
+        iso20022:balanceType ?balType ;
+        iso20022:amount ?amountDecimal ;
+        iso20022:currency ?currency ;
+        iso20022:creditDebitIndicator ?cdtDbtInd ;
+        iso20022:date ?balDate .
+}
+WHERE {
+    ?root a fx:root ; a xyz:Document .
+    ?root ?_p0 ?bkToCstmrStmt .
+    ?bkToCstmrStmt a xyz:BkToCstmrStmt .
+    ?bkToCstmrStmt ?_p1 ?stmtNode .
+    ?stmtNode a xyz:Stmt .
+
+    # Statement IRI
+    ?stmtNode ?_p2 ?stmtIdNode .
+    ?stmtIdNode a xyz:Id ; rdf:_1 ?stmtId .
+    BIND(IRI(CONCAT("http://example.org/statement/", ?stmtId)) AS ?stmtIRI)
+
+    # Balance nodes
+    ?stmtNode ?_p3 ?balNode .
+    ?balNode a xyz:Bal .
+
+    # Balance type code
+    ?balNode ?_p4 ?tpNode .
+    ?tpNode a xyz:Tp .
+    ?tpNode ?_p5 ?cdOrPrtryNode .
+    ?cdOrPrtryNode a xyz:CdOrPrtry .
+    ?cdOrPrtryNode ?_p6 ?balTypeCdNode .
+    ?balTypeCdNode a xyz:Cd ; rdf:_1 ?balType .
+
+    # Amount + currency
+    ?balNode ?_p7 ?amtNode .
+    ?amtNode a xyz:Amt ; rdf:_1 ?amountStr ; xyz:Ccy ?currency .
+    BIND(xsd:decimal(?amountStr) AS ?amountDecimal)
+
+    # CdtDbtInd
+    ?balNode ?_p8 ?cdtDbtIndNode .
+    ?cdtDbtIndNode a xyz:CdtDbtInd ; rdf:_1 ?cdtDbtInd .
+
+    # Dt → Dt
+    OPTIONAL {
+        ?balNode ?_p9 ?dtWrapNode .
+        ?dtWrapNode a xyz:Dt .
+        ?dtWrapNode ?_p10 ?dtNode .
+        ?dtNode a xyz:Dt ; rdf:_1 ?balDateStr .
+        BIND(xsd:date(?balDateStr) AS ?balDate)
+    }
+
+    BIND(IRI(CONCAT("http://example.org/balance/", ?stmtId, "/", ?balType)) AS ?balIRI)
+}
